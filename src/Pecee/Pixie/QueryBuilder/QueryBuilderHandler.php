@@ -582,7 +582,7 @@ class QueryBuilderHandler implements IQueryBuilderHandler
                 $target = &$key;
             }
 
-            if (($tableFieldMix === false) || (strpos($target, '.') !== false)) {
+            if (($tableFieldMix === false) || (strpos((string)$target, '.') !== false)) {
                 $target = $this->tablePrefix . $target;
             }
 
@@ -1587,7 +1587,7 @@ class QueryBuilderHandler implements IQueryBuilderHandler
     public function selectDistinct($fields): self
     {
         if ($this->overwriteEnabled === true) {
-            $this->statements['distincts'] = $fields;
+            $this->statements['distincts'] = \is_array($fields) ? $fields : [$fields];
         } else {
             $this->addStatement('distincts', $fields);
         }
@@ -1606,10 +1606,11 @@ class QueryBuilderHandler implements IQueryBuilderHandler
     public function union(QueryBuilderHandler $query, ?string $unionType = self::UNION_TYPE_NONE): self
     {
         $statements = $query->getStatements();
+        $unions = $statements['unions'] ?? [];
 
-        if (\count($statements['unions']) > 0) {
-            $this->statements['unions'] = $statements['unions'];
-            unset($statements['unions']);
+        if (\count($unions) > 0) {
+            $this->statements['unions'] = $unions;
+            $statements['unions'] = [];
             $query->setStatements($statements);
         }
 

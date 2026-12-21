@@ -134,14 +134,17 @@ abstract class BaseAdapter
     {
         $criteria = [];
         $bindings = [[]];
+        $condition = null;
 
         foreach (array_values($statements) as $i => $statement) {
 
             if ($i === 0 && isset($statement['condition'])) {
-                $criteria[] = $statement['condition'];
+                $condition = $statement['condition'];
             }
 
-            $joiner = ($i === 0) ? trim(str_ireplace(['and', 'or'], '', $statement['joiner'])) : $statement['joiner'];
+            // Strip the leading AND/OR from the first criteria that actually produces sql
+            // (statements before it may have been skipped, e.g. empty nested closures).
+            $joiner = (\count($criteria) === 0) ? trim(str_ireplace(['and', 'or'], '', $statement['joiner'])) : $statement['joiner'];
 
             if ($joiner !== '') {
                 $criteria[] = $joiner;
@@ -267,7 +270,10 @@ abstract class BaseAdapter
             $criteria[] = "$key {$statement['operator']} ?";
         }
 
-        // Clear all white spaces, and, or from beginning and white spaces from ending
+        // Only add the condition (e.g. ON) when there is criteria to apply it to
+        if ($condition !== null && \count($criteria) !== 0) {
+            array_unshift($criteria, $condition);
+        }
 
         return [
             implode(' ', $criteria),
@@ -295,7 +301,7 @@ abstract class BaseAdapter
             // Get the generic/adapter agnostic criteria string from parent
             [$criteria, $bindings] = $this->buildCriteria($statements[$key], $bindValues);
 
-            if ($criteria !== null) {
+            if ($criteria !== '') {
                 $criteria = $type . ' ' . $criteria;
             }
         }
@@ -702,8 +708,12 @@ abstract class BaseAdapter
 
                 return $orderBys;
             case static::QUERY_PART_GROUPBY:
+                if (isset($statements['groupBys']) === false) {
+                    return '';
+                }
+
                 $groupBys = $this->arrayStr($statements['groupBys'], ', ');
-                if ($groupBys !== '' && isset($statements['groupBys']) === true) {
+                if ($groupBys !== '') {
                     $groupBys = 'GROUP BY ' . $groupBys;
                 }
 
@@ -810,7 +820,7 @@ abstract class BaseAdapter
         }
 
         // Separate our table and fields which are joined with a ".", like my_table.id
-        $valueArr = explode('.', $value, 2);
+        $valueArr = explode('.', (string)$value, 2);
 
         foreach ($valueArr as $key => $subValue) {
             // Don't wrap if we have *, which is not a usual field

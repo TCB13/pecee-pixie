@@ -55,7 +55,7 @@ class Connection
     {
         if (($adapter instanceof IConnectionAdapter) === false) {
             /* @var $adapter IConnectionAdapter */
-            $adapter = '\Pecee\Pixie\ConnectionAdapters\\' . ucfirst(strtolower($adapter));
+            $adapter = '\Pecee\Pixie\ConnectionAdapters\\' . ucfirst(strtolower((string)$adapter));
             $adapter = new $adapter();
         }
 

@@ -36,7 +36,7 @@ class Sqlserver extends BaseAdapter
             $connectionString .= ";port={$config['port']}";
         }
         try {
-            $connection = new PDO($connectionString, $config['username'], $config['password'], $config['options']);            
+            $connection = new PDO($connectionString, $config['username'] ?? null, $config['password'] ?? null, $config['options']);            
         } catch (\PDOException $e) {
             throw Exception::create($e, $this->getQueryAdapterClass());
         }
