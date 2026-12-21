@@ -1587,7 +1587,7 @@ class QueryBuilderHandler implements IQueryBuilderHandler
     public function selectDistinct($fields): self
     {
         if ($this->overwriteEnabled === true) {
-            $this->statements['distincts'] = $fields;
+            $this->statements['distincts'] = \is_array($fields) ? $fields : [$fields];
         } else {
             $this->addStatement('distincts', $fields);
         }
