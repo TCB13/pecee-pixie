@@ -582,7 +582,7 @@ class QueryBuilderHandler implements IQueryBuilderHandler
                 $target = &$key;
             }
 
-            if (($tableFieldMix === false) || (strpos($target, '.') !== false)) {
+            if (($tableFieldMix === false) || (strpos((string)$target, '.') !== false)) {
                 $target = $this->tablePrefix . $target;
             }
 
