@@ -1606,10 +1606,11 @@ class QueryBuilderHandler implements IQueryBuilderHandler
     public function union(QueryBuilderHandler $query, ?string $unionType = self::UNION_TYPE_NONE): self
     {
         $statements = $query->getStatements();
+        $unions = $statements['unions'] ?? [];
 
-        if (\count($statements['unions']) > 0) {
-            $this->statements['unions'] = $statements['unions'];
-            unset($statements['unions']);
+        if (\count($unions) > 0) {
+            $this->statements['unions'] = $unions;
+            $statements['unions'] = [];
             $query->setStatements($statements);
         }
 
