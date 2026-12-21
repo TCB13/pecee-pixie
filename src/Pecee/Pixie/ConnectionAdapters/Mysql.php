@@ -48,7 +48,7 @@ class Mysql extends BaseAdapter
 
         try {
 
-            $connection = new PDO($connectionString, $config['username'], $config['password'], $config['options']);
+            $connection = new PDO($connectionString, $config['username'] ?? null, $config['password'] ?? null, $config['options']);
 
             if (isset($config['charset']) === true) {
                 $connection->prepare("SET NAMES '{$config['charset']}'")->execute();
