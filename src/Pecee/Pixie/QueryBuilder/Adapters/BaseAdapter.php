@@ -702,8 +702,12 @@ abstract class BaseAdapter
 
                 return $orderBys;
             case static::QUERY_PART_GROUPBY:
+                if (isset($statements['groupBys']) === false) {
+                    return '';
+                }
+
                 $groupBys = $this->arrayStr($statements['groupBys'], ', ');
-                if ($groupBys !== '' && isset($statements['groupBys']) === true) {
+                if ($groupBys !== '') {
                     $groupBys = 'GROUP BY ' . $groupBys;
                 }
 
