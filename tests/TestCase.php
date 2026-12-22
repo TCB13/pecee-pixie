@@ -47,29 +47,38 @@ class TestCase extends \PHPUnit\Framework\TestCase
 
         $this->mockPdoStatement = $this->getMockBuilder(\PDOStatement::class)->getMock();
         $mockPdoStatement = &$this->mockPdoStatement;
-        $mockPdoStatement->bindings = [];
+
+        // SQL and bindings received by the mocked statement. Kept outside the mock because
+        // adding dynamic properties to it is deprecated since PHP 8.2.
+        $statementState = new \stdClass();
+        $statementState->sql = null;
+        $statementState->bindings = [];
 
         $this->mockPdoStatement
             ->expects($this->any())
             ->method('bindValue')
-            ->will($this->returnCallback(function ($parameter, $value, $dataType) use ($mockPdoStatement) {
-                $mockPdoStatement->bindings[] = [$value, $dataType];
+            ->will($this->returnCallback(function ($parameter, $value, $dataType) use ($statementState) {
+                $statementState->bindings[] = [$value, $dataType];
+
+                return true;
             }));
 
         $this->mockPdoStatement
             ->expects($this->any())
             ->method('execute')
-            ->will($this->returnCallback(function ($bindings = null) use ($mockPdoStatement) {
+            ->will($this->returnCallback(function ($bindings = null) use ($statementState) {
                 if ($bindings) {
-                    $mockPdoStatement->bindings = $bindings;
+                    $statementState->bindings = $bindings;
                 }
+
+                return true;
             }));
 
         $this->mockPdoStatement
             ->expects($this->any())
             ->method('fetchAll')
-            ->will($this->returnCallback(function () use ($mockPdoStatement) {
-                return [$mockPdoStatement->sql, $mockPdoStatement->bindings];
+            ->will($this->returnCallback(function () use ($statementState) {
+                return [$statementState->sql, $statementState->bindings];
             }));
 
         $this->mockPdo = $this
@@ -80,8 +89,8 @@ class TestCase extends \PHPUnit\Framework\TestCase
         $this->mockPdo
             ->expects($this->any())
             ->method('prepare')
-            ->will($this->returnCallback(function ($sql) use ($mockPdoStatement) {
-                $mockPdoStatement->sql = $sql;
+            ->will($this->returnCallback(function ($sql) use ($mockPdoStatement, $statementState) {
+                $statementState->sql = $sql;
 
                 return $mockPdoStatement;
             }));
