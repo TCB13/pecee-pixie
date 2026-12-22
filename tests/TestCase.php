@@ -54,6 +54,8 @@ class TestCase extends \PHPUnit\Framework\TestCase
             ->method('bindValue')
             ->will($this->returnCallback(function ($parameter, $value, $dataType) use ($mockPdoStatement) {
                 $mockPdoStatement->bindings[] = [$value, $dataType];
+
+                return true;
             }));
 
         $this->mockPdoStatement
@@ -63,6 +65,8 @@ class TestCase extends \PHPUnit\Framework\TestCase
                 if ($bindings) {
                     $mockPdoStatement->bindings = $bindings;
                 }
+
+                return true;
             }));
 
         $this->mockPdoStatement
