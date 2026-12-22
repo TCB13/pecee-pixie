@@ -270,8 +270,13 @@ abstract class BaseAdapter
             $criteria[] = "$key {$statement['operator']} ?";
         }
 
-        // Only add the condition (e.g. ON) when there is criteria to apply it to
-        if ($condition !== null && \count($criteria) !== 0) {
+        if ($condition !== null) {
+            // The clause (e.g. JOIN ... ON) had conditions, but all of them were empty closures.
+            // Refuse to build it: dropping the condition would join every row of both tables.
+            if (\count($criteria) === 0) {
+                throw new Exception(sprintf('Cannot build the %s clause: it has no criteria (all of its conditions are empty closures).', $condition));
+            }
+
             array_unshift($criteria, $condition);
         }
 
@@ -301,9 +306,14 @@ abstract class BaseAdapter
             // Get the generic/adapter agnostic criteria string from parent
             [$criteria, $bindings] = $this->buildCriteria($statements[$key], $bindValues);
 
-            if ($criteria !== '') {
-                $criteria = $type . ' ' . $criteria;
+            // The clause has statements, but none of them produced criteria (e.g. only empty closures).
+            // Refuse to build it: leaving the clause out would make the query match every row,
+            // which for DELETE and UPDATE would affect the whole table.
+            if ($criteria === '') {
+                throw new Exception(sprintf('Cannot build the %s clause: it has no criteria (all of its conditions are empty closures).', $type));
             }
+
+            $criteria = $type . ' ' . $criteria;
         }
 
         return [$criteria, $bindings];

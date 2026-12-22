@@ -471,4 +471,71 @@ class QueryBuilderTest extends TestCase
 
     }
 
+    public function testEmptyClosuresAreSkippedWhenOtherCriteriaExist()
+    {
+        $query = $this->builder->table('my_table')
+            ->where(function ($q) {
+            })
+            ->where('key', '=', 'value')
+            ->orWhere(function ($q) {
+            });
+
+        $this->assertEquals("SELECT * FROM `cb_my_table` WHERE `key` = 'value'", $query->getQuery()->getRawSql());
+    }
+
+    public function testWhereWithOnlyEmptyClosuresThrows()
+    {
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('Cannot build the WHERE clause');
+
+        $this->builder->table('my_table')->where(function ($q) {
+        })->getQuery();
+    }
+
+    public function testDeleteWithOnlyEmptyClosuresThrows()
+    {
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('Cannot build the WHERE clause');
+
+        $this->builder->table('my_table')->where(function ($q) {
+        })->delete();
+    }
+
+    public function testUpdateWithOnlyEmptyClosuresThrows()
+    {
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('Cannot build the WHERE clause');
+
+        $this->builder->table('my_table')->where(function ($q) {
+        })->update(['key' => 'value']);
+    }
+
+    public function testHavingWithOnlyEmptyClosuresThrows()
+    {
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('Cannot build the HAVING clause');
+
+        $this->builder->table('my_table')->groupBy('key')->having(function ($q) {
+        }, null, null)->getQuery();
+    }
+
+    public function testJoinWithOnlyEmptyClosureConditionsThrows()
+    {
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('Cannot build the ON clause');
+
+        $this->builder->table('user')->join('user_data', function (JoinBuilder $jb) {
+            $jb->on(function ($q) {
+            }, null, null);
+        })->getQuery();
+    }
+
+    public function testJoinClosureWithoutConditions()
+    {
+        $query = $this->builder->table('user')->join('user_data', function (JoinBuilder $jb) {
+        });
+
+        $this->assertEquals('SELECT * FROM `cb_user` JOIN `cb_user_data`', $query->getQuery()->getRawSql());
+    }
+
 }
